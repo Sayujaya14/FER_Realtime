@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-Time Emotion Detection</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #111;
+      color: white;
+    }
+    video {
+      border: 3px solid #00ff88;
+      border-radius: 10px;
+      width: 640px;
+      height: 480px;
+      margin-top: 20px;
+    }
+    #emotion {
+      font-size: 2rem;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎥 Real-Time Emotion Detection</h1>
+  <video id="video" autoplay playsinline></video>
+  <div id="emotion">Detecting...</div>
+
+  <script>
+    const video = document.getElementById("video");
+    const emotionText = document.getElementById("emotion");
+
+    // Ask permission and start webcam
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then((stream) => {
+        video.srcObject = stream;
+      })
+      .catch((err) => {
+        alert("Error accessing webcam: " + err);
+      });
+
+    // Capture a frame and send to backend
+    function captureAndSendFrame() {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imageData = canvas.toDataURL("image/jpeg");
+
+      fetch("/detect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: imageData }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          emotionText.innerText = `${data.emotion} (${data.confidence})`;
+        })
+        .catch((err) => console.error(err));
+    }
+
+    // Send a frame every 1.5 seconds
+    setInterval(captureAndSendFrame, 1500);
+  </script>
+</body>
+</html>
